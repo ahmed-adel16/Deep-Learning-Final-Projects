@@ -1,0 +1,21 @@
+# Local images and archives
+/Data/
+*.zip
+*.rar
+*.7z
+
+# Keep runs/*.csv and runs/*.png available for submission
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+/.cache/
+
+# Local environments and notebook state
+.venv/
+venv/
+.env
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
