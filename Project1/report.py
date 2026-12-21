@@ -107,7 +107,7 @@ picture(DATA / "distribution.png", WIDTH)
 paragraph("Some flowers appear much more often than others. For example, the original training set has 18 alpine sea holly photos and 782 iris photos.")
 
 # 2. Image preparation, with an illustration from the real data.
-page("How the program learns", "Before training, we turn every picture into a form the network can understand.")
+page("How the program learns", "First, we prepare each image for the network.")
 photo = PILImage.open(train.path.iloc[0]).convert("RGB")
 fig, axes = plt.subplots(1, 3, figsize=(7.5, 2.5))
 resized = photo.resize((224, 224))
@@ -117,7 +117,7 @@ for ax, pic, label in zip(axes, [photo, resized, ImageOps.mirror(resized).rotate
     ax.set_title(label, fontsize=10, color="#174b3b")
     ax.axis("off")
 plot(fig)
-paragraph("We resize RGB images to 224 x 224, convert pixels to numbers from 0 to 1 and normalize them using ImageNet values. During selected training runs, we flip or rotate photos by up to 15 degrees to expose the model to more views. Validation and test images have no random changes.")
+paragraph("All 16,465 source pictures are 192 x 192 PNGs. We resize them to 224 x 224, convert pixels to numbers from 0 to 1 and normalize them using ImageNet values. During selected training runs, we flip or rotate photos by up to 15 degrees to expose the model to more views. Validation and test images have no random changes.")
 heading("Learning from pictures")
 table(["Step", "What happens"], [
     ["1. Input", "A batch of 16 photos enters the CNN."],
@@ -131,7 +131,7 @@ table(["Image", "Conv + pool", "Conv + pool", "Conv + pool", "Prediction"], [
     ["3 x 224 x 224", "32 x 112 x 112", "64 x 56 x 56", "128 x 28 x 28", "104 scores"]
 ], [100, 100, 100, 100, 92])
 paragraph("Convolutions learn features such as edges and shapes. ReLU helps learn more complex patterns, batch normalization stabilizes activations, and pooling makes the image representation smaller. We average the final features and use dropout and a linear layer to produce the 104 scores.")
-paragraph("After every epoch, we check accuracy on validation pictures and save the weights. The highest validation score determines the checkpoint used for testing.")
+paragraph("After each epoch, we save the weights and log its settings, loss, accuracy and training time. The best validation score selects the test checkpoint.")
 
 # 3. Model design and training setup.
 page("The models we compare")
