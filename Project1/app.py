@@ -7,8 +7,10 @@ import pandas as pd
 import torch
 from flask import Flask, render_template, request
 from PIL import Image, ImageOps
-from torch import nn
-from torchvision import models, transforms
+from flower_models import build
+from threading import Lock
+import os
+from torchvision import transforms
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
@@ -17,12 +19,31 @@ names = pd.read_csv(ROOT / "classes.csv").flower.tolist()
 train = pd.read_csv(ROOT / "train.csv")
 val = pd.read_csv(ROOT / "validation.csv")
 counts = train.label.value_counts()
-best = pd.read_csv(ROOT / "best.csv").set_index("name").loc["ResNet"]
-model = models.resnet18(weights=None)
-model.fc = nn.Sequential(nn.Dropout(best.dropout), nn.Linear(512, len(names)))
-model.load_state_dict(torch.load(ROOT / "runs" / best.path.split("/")[-1],
-                                 map_location="cpu", weights_only=True))
-model.eval()
+device = "cuda" if torch.cuda.is_available() else "cpu"
+lock = Lock()
+best = pd.read_csv(ROOT / "best.csv").set_index("name")
+metrics = pd.read_csv(ROOT / "results.csv").set_index("model")
+cnns = {}
+for name, row in best.iterrows():
+    net = build(name, row.dropout, pretrained=False)
+    weights = torch.load(ROOT / row.path, map_location="cpu", weights_only=True)
+    net.load_state_dict(weights)
+    cnns[name] = net.to(device).eval()
+
+os.environ.setdefault("HF_HOME", str(ROOT / ".cache/huggingface"))
+from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+checkpoint = "Qwen/Qwen2.5-VL-3B-Instruct"
+processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256*28*28)
+prompt = (ROOT / "selected_prompt.txt").read_text()
+options = {}
+if device == "cuda":
+    options = dict(device_map={"": 0}, quantization_config=BitsAndBytesConfig(
+        load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16))
+qwen = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+    checkpoint, dtype=torch.float16 if device == "cuda" else torch.float32, **options
+).eval()
+allowed = {name.casefold(): i for i, name in enumerate(names)}
+
 transform = transforms.Compose([
     transforms.Resize((224, 224)), transforms.ToTensor(),
     transforms.Normalize([.485, .456, .406], [.229, .224, .225])
@@ -40,7 +61,7 @@ with Image.open(ROOT / train.path.iloc[0]) as sample:
 
 def page(**values):
     return render_template("index.html", cover=cover, train=len(train), val=len(val),
-                           classes=len(names), accuracy=best.val_acc, **values)
+                           classes=len(names), metrics=metrics, counts=counts, device=device, **values)
 
 @app.errorhandler(413)
 def too_large(error):
@@ -61,13 +82,42 @@ def index():
             photo = ImageOps.exif_transpose(image).convert("RGB")
     except (OSError, ValueError, Image.DecompressionBombError):
         return page(error="Choose a readable JPG, PNG or WebP image."), 400
+    with lock:
+        results = compare(photo)
+    return page(photo=preview(photo), results=results)
+
+def compare(photo):
+    results = {}
+    probabilities = []
+    for name, net in cnns.items():
+        start = perf_counter()
+        x = transform(photo).unsqueeze(0).to(device)
+        scores = net(x).softmax(1)[0].cpu()
+        elapsed = 1000 * (perf_counter() - start)
+        probabilities.append(scores)
+        results[name] = prediction(scores, elapsed)
+
     start = perf_counter()
-    scores, labels = model(transform(photo).unsqueeze(0)).softmax(1)[0].topk(5)
-    elapsed = (perf_counter() - start) * 1000
-    top = labels[0].item()
-    predictions = [(names[i], float(score)*100) for i, score in zip(labels.tolist(), scores)]
-    return page(photo=preview(photo), predictions=predictions, elapsed=elapsed,
-                count=counts[top], label=top)
+    average = torch.stack(probabilities).mean(0)
+    elapsed = 1000 * (perf_counter() - start)
+    results["Ensemble"] = prediction(average, elapsed + sum(r["ms"] for r in results.values()))
+
+    start = perf_counter()
+    message = [{"role": "user", "content": [
+        {"type": "image", "image": photo}, {"type": "text", "text": prompt}]}]
+    inputs = processor.apply_chat_template(message, tokenize=True, add_generation_prompt=True,
+                                           return_dict=True, return_tensors="pt").to(device)
+    tokens = qwen.generate(**inputs, max_new_tokens=24, do_sample=False)
+    answer = processor.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
+    label = allowed.get(answer.casefold())
+    results["Qwen"] = dict(answer=answer or "(empty)", label=label,
+                           ms=1000*(perf_counter()-start), top=[])
+    return results
+
+def prediction(scores, elapsed):
+    values, indices = scores.topk(5)
+    top = [(names[i], float(v)*100) for i,v in zip(indices.tolist(), values)]
+    return dict(answer=top[0][0], label=indices[0].item(), ms=elapsed, top=top)
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5050)

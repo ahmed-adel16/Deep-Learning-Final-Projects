@@ -118,7 +118,7 @@ if complete:
     heading('Reproducing the experiments')
     paragraph('Run the data, training and evaluation notebooks in order. The repository includes the split tables, class list, epoch metrics, all 24 training curves and the selected checkpoint filenames. See REFERENCES.txt for the course dataset and weights.')
     heading('Local prediction')
-    paragraph('Run python app.py from Project1 and open http://127.0.0.1:5050. The app uses the ResNet18 checkpoint selected on validation. It displays the five highest softmax scores and the training count for the predicted class. The CPU time shown in the app varies with system load. A photo outside the 104 classes still receives a prediction.')
+    paragraph('Run python app.py from Project1 and open http://127.0.0.1:5050. The app compares all four selected CNNs, their probability average and the selected Qwen prompt on the same photo. It displays class counts and single-image processing times alongside the test metrics. CNNs show their five largest softmax scores. Qwen produces text, with unmatched names flagged as invalid. The models can still predict a flower for unrelated images.')
     heading('Resources')
     paragraph('Repository: https://github.com/ahmed-adel16/Deep-Learning-Final-Projects/tree/main/Project1')
     paragraph('Model: https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct')

@@ -8,12 +8,15 @@ averaging the four CNN probability vectors improves on the strongest individual 
 
 ## Local flower identification
 
-Extract the ResNet and VGG archive linked in REFERENCES.txt inside Project1.
+Extract both checkpoint archives linked in REFERENCES.txt into Project1.
 Install the requirements, keep the dataset in Data/ and run `python app.py`
 from this folder. Open http://127.0.0.1:5050 and choose a JPG, PNG or WebP.
-The app runs the validation-selected ResNet18 on CPU and displays the top
-five model scores, elapsed time, class frequency and dataset statistics.
-It processes uploads in memory.
+The first launch downloads Qwen if the Hugging Face cache is empty. Our run
+used 4-bit Qwen weights on CUDA. The app compares all four CNNs, the mean
+of their probabilities and Qwen's validation-selected prompt. It shows
+per-photo timings and the held-out results from results.csv.
+
+[Final report](Report.pdf) · [Test metrics](results.csv) · [Downloads](REFERENCES.txt)
 
 ## Local setup
 
