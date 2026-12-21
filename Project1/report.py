@@ -27,15 +27,15 @@ def grid(frame):
     story.append(Table(rows, style=[('FONTSIZE',(0,0),(-1,-1),8),
                                    ('BACKGROUND',(0,0),(-1,0),'#d6e9fa')]))
 
-complete = Path('results.csv').exists()
+complete = Path('files/evaluation/results.csv').exists()
 story.append(Paragraph('Classifying 104 flower species', styles['Title']))
 if not complete:
     heading('Interim report | Test evaluation pending')
 paragraph('We tested whether averaging four CNNs improves flower recognition and compared transfer learning with a small CNN trained from scratch. We also evaluated a vision-language model using two zero-shot prompts.' if complete else 'We compare four CNNs on flower recognition and select checkpoints using validation accuracy.')
 heading('Dataset and preparation')
 paragraph('The course version of Petals to the Metal contains 12,753 training PNGs and 3,712 separate test PNGs. Folder numbers 0 through 103 index Classes.txt. A stratified split with seed 42 assigns 10,202 images to training and 2,551 to validation. We resize RGB inputs to 224 by 224, scale pixels to [0, 1] and normalize each channel with ImageNet statistics. Augmented runs flip training images horizontally and rotate them up to 15 degrees.')
-picture('samples.png', 395)
-picture('distribution.png', 450)
+picture('files/dataset/samples.png', 395)
+picture('files/dataset/distribution.png', 450)
 story.append(PageBreak())
 heading('Model design')
 paragraph('The custom CNN learns from random weights. Each block uses a 3 by 3 convolution, batch normalization, ReLU and max pooling. Channels increase from 32 to 64 to 128. Global average pooling summarizes each channel. Dropout precedes a linear layer with 104 scores. Cross entropy penalizes low probability on the correct class.')
@@ -47,10 +47,10 @@ heading('Evaluation and limitations')
 paragraph('Accuracy measures the fraction correct. Macro F1 averages class scores equally, including rare flowers. Inference time includes preprocessing and excludes model loading. Qwen uses 4-bit weights and batches of four images. CNNs process batches of 16. Timings measure average processing time per image at these batch sizes. The ensemble cost includes four separate passes. A single split and a short training budget limit conclusions about generalization and convergence.')
 heading('Computing environment')
 paragraph('Experiments ran locally using an Intel Core i5-10400F and an NVIDIA GeForce RTX 5050 with 8 GB VRAM. CNN training used PyTorch 2.12.0 with CUDA 13.0 and torchvision 0.27.0.')
-if Path('history.csv').exists():
-    logs = pd.read_csv('history.csv')
+if Path('files/training/history.csv').exists():
+    logs = pd.read_csv('files/training/history.csv')
     heading('Selected CNN checkpoints on validation')
-    best = pd.read_csv('best.csv')
+    best = pd.read_csv('files/training/best.csv')
     grid(best[['name','stage','lr','dropout','epoch','val_acc']])
     paragraph(f'{len(logs)} epoch records across 24 training stages were saved. Each row gives the highest validation accuracy for its architecture.')
     groups = ['name','stage','lr','dropout','augment']
@@ -83,7 +83,7 @@ if Path('history.csv').exists():
         paragraph(f'{row.name} | {row.stage} | validation accuracy {row.val_acc:.2%}')
         picture(path, 315)
 if complete:
-    results = pd.read_csv('results.csv')
+    results = pd.read_csv('files/evaluation/results.csv')
     story.append(PageBreak())
     heading('Final test results')
     table = results.drop(columns='confused').copy()
@@ -96,8 +96,8 @@ if complete:
     paragraph(f"The ensemble scored {delta*100:+.2f} percentage points relative to {cnn.model}, the strongest individual CNN on this test set.")
     heading('Zero-shot validation')
     for key in ['basic','constrained']:
-        ans = pd.read_csv(f'qwen_validation_{key}.csv')
-        labels = pd.read_csv('validation.csv').label
+        ans = pd.read_csv(f'files/evaluation/qwen_validation_{key}.csv')
+        labels = pd.read_csv('files/dataset/validation.csv').label
         paragraph(f'{key} accuracy {(ans.prediction == labels).mean():.2%}, invalid {(ans.prediction == -1).mean():.2%}.')
     paragraph('The basic prompt asked for a common name. The constrained prompt listed all 104 labels and required a single exact choice. The list cut the invalid rate by 48.88 percentage points, but validation accuracy fell by 1.57 points. We selected the basic prompt before evaluating the test set.')
     heading('Interpretation')
@@ -112,8 +112,8 @@ if complete:
         story.append(PageBreak())
         heading(row.model)
         paragraph('Frequent errors (true to predicted) ' + str(row.confused))
-        picture(row.model+'_examples.png', 355)
-        picture(row.model+'_matrix.png', 370)
+        picture('files/evaluation/'+row.model+'_examples.png', 355)
+        picture('files/evaluation/'+row.model+'_matrix.png', 370)
     story.append(PageBreak())
     heading('Reproducing the experiments')
     paragraph('Run the data, training and evaluation notebooks in order. The repository includes the split tables, class list, epoch metrics, all 24 training curves and the selected checkpoint filenames. See REFERENCES.txt for the course dataset and weights.')
@@ -125,5 +125,6 @@ if complete:
     for line in Path('REFERENCES.txt').read_text().splitlines():
         if line.startswith('https://drive.google.com/file'):
             paragraph(f'<link href="{line}" color="#154E54">{line}</link>')
-Path('docs').mkdir(exist_ok=True)
-SimpleDocTemplate('Report.pdf' if complete else 'docs/Interim_Report.pdf').build(story, onFirstPage=footer, onLaterPages=footer)
+if not complete:
+    Path('archive').mkdir(exist_ok=True)
+SimpleDocTemplate('files/Report.pdf' if complete else 'archive/Interim_Report.pdf').build(story, onFirstPage=footer, onLaterPages=footer)

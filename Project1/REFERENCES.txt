@@ -1,6 +1,6 @@
 Course dataset | Petals to the Metal
 https://drive.google.com/drive/folders/1sP-dbbxmPKFSSk3aOuZtF3wMkvRsZz3e
-Keep Data/Classes.txt, Data/train/ and Data/test/ together in the project root.
+Keep Data/Classes.txt, Data/train/ and Data/test/ together in files/dataset.
 
 Vision-language model | Qwen/Qwen2.5-VL-3B-Instruct
 https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct
@@ -16,5 +16,5 @@ https://drive.google.com/file/d/1J3PH4GoHd32whNi27vWc6QJ9PUfgxbIR/view
 ResNet18 and VGG11
 https://drive.google.com/file/d/1bh3sMP3leEcSZOzTk9YkPsHwSQfnHojO/view
 
-Extract both archives inside Project1. Each includes a runs/ folder.
-The four filenames match the validation winners in best.csv.
+Extract both archives inside Project1/files/training. Each includes a runs/ folder.
+The four filenames match the validation winners in files/training/best.csv.

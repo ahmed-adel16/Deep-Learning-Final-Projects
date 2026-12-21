@@ -16,14 +16,14 @@ ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
-names = pd.read_csv(ROOT / "classes.csv").flower.tolist()
-train = pd.read_csv(ROOT / "train.csv")
-val = pd.read_csv(ROOT / "validation.csv")
+names = pd.read_csv(ROOT / "files/dataset/classes.csv").flower.tolist()
+train = pd.read_csv(ROOT / "files/dataset/train.csv")
+val = pd.read_csv(ROOT / "files/dataset/validation.csv")
 counts = train.label.value_counts()
 device = "cuda" if torch.cuda.is_available() else "cpu"
 lock = Lock()
-best = pd.read_csv(ROOT / "best.csv").set_index("name")
-metrics = pd.read_csv(ROOT / "results.csv").set_index("model")
+best = pd.read_csv(ROOT / "files/training/best.csv").set_index("name")
+metrics = pd.read_csv(ROOT / "files/evaluation/results.csv").set_index("model")
 cnns = {}
 for name, row in best.iterrows():
     net = build(name, row.dropout, pretrained=False)
@@ -41,7 +41,7 @@ def load_qwen():
     from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
     checkpoint = "Qwen/Qwen2.5-VL-3B-Instruct"
     processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256*28*28)
-    prompt = (ROOT / "selected_prompt.txt").read_text()
+    prompt = (ROOT / "files/evaluation/selected_prompt.txt").read_text()
     options = {}
     if device == "cuda":
         options = dict(device_map={"": 0}, quantization_config=BitsAndBytesConfig(

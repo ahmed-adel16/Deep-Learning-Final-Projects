@@ -8,15 +8,15 @@ averaging the four CNN probability vectors improves on the strongest individual 
 
 ## Local flower identification
 
-Extract both checkpoint archives linked in REFERENCES.txt into Project1.
-Install the requirements, keep the dataset in Data/ and run `python app.py`
+Extract both checkpoint archives linked in REFERENCES.txt into Project1/files/training.
+Install the requirements, keep the dataset in files/dataset/Data/ and run `python app.py`
 from this folder. Open http://127.0.0.1:5050 and choose a JPG, PNG or WebP.
 The first launch downloads Qwen if the Hugging Face cache is empty. Our run
 used 4-bit Qwen weights on CUDA. The app compares all four CNNs, the mean
 of their probabilities and Qwen's validation-selected prompt. It shows
 per-photo timings and the held-out results from results.csv.
 
-[Final report](Report.pdf) · [Test metrics](results.csv) · [Downloads](REFERENCES.txt)
+[Final report](files/Report.pdf) Â· [Test metrics](files/evaluation/results.csv) Â· [Downloads](REFERENCES.txt)
 
 ## Local setup
 
@@ -42,7 +42,7 @@ DL_Final_Project.zip in the project root for notebook extraction or provide
 the extracted files in this layout.
 
 ```text
-Data/
+files/dataset/Data/
   Classes.txt
   train/<class ID>/*.png
   test/<class ID>/*.png
@@ -66,9 +66,9 @@ Keep the same split and class mapping for every experiment.
    set RUN_FULL to True and run all cells. The 24 trials compare augmentation,
    frozen backbones, fine-tuning, learning rates and dropout. Each trial saves
    three epoch checkpoints. Run the summary cell to create history.csv and best.csv.
-   Restore RUN_FULL to False before saving. Use a fresh runs/ directory if changing the design.
+   Restore RUN_FULL to False before saving. Use a fresh files/training/runs/ directory if changing the design.
 3. [Evaluation](03_Evaluation.ipynb) requires the training summaries and selected
-   checkpoints in runs/. It compares two Qwen prompts on validation data, then
+   checkpoints in files/training/runs/. It compares two Qwen prompts on validation data, then
    evaluates all five models and the ensemble on the held-out test set.
    Reuse cached Qwen CSVs only with the same model, prompts and data split.
 
@@ -86,9 +86,9 @@ Download the four selected checkpoints using the links in REFERENCES.txt.
 
 ## Project files
 
-- Data/ contains the local dataset.
-- runs/ contains checkpoints, experiment logs and training curves.
-- docs/ contains the assignment and methodology draft.
-- archives/ contains the earlier project archive.
-- .venv/ and .cache/ contain the local Python environment and downloaded models.
-- Notebooks and their split and output files remain in the project root because the code uses relative paths.
+- files/dataset/ contains the split tables, plots and local Data/ folder.
+- files/training/ contains the summaries and runs/ with weights, logs and curves.
+- files/evaluation/ contains predictions, scores, confusion matrices and examples.
+- [files/Report.pdf](files/Report.pdf) is the final technical report.
+
+Run the notebooks and Python scripts from Project1. CSV paths are relative to Project1.

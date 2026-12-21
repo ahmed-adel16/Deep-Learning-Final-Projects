@@ -1,5 +1,6 @@
+/archive/
 # Local images and archives
-/Data/
+/files/dataset/Data/
 *.zip
 *.rar
 *.7z
