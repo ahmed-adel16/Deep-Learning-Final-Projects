@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flower Atlas Â· Photo identification</title>
+<title>Flower Atlas &#183; Photo identification</title>
 <style>
 *{box-sizing:border-box}body{background:#f6f5ee;color:#183c32;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:30px 5%}header,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}header{padding-bottom:18px;border-bottom:1px solid #ccd4c7}header strong{font:26px Georgia}small,.tag{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600}article{display:grid;grid-template-columns:1fr 1.07fr;gap:6%;align-items:center;margin:36px 0}figure{margin:0;position:relative}img{width:100%;aspect-ratio:1/1.12;object-fit:contain;background:#e2e6d9;display:block;border-radius:22px}figcaption{position:absolute;left:15px;bottom:15px;background:#fffdef;padding:6px 12px;border-radius:18px;font-size:13px}h1,h2{font:normal clamp(38px,5vw,62px)/1.04 Georgia;margin:14px 0;letter-spacing:-1.5px}h1:first-letter,.line span:first-letter{text-transform:uppercase}h2{font-size:30px}p{color:#52645b}input,button{width:100%;font:inherit;padding:13px;border-radius:12px}input{border:1px dashed #73907b;font-size:14px}input::file-selector-button{background:#dfe8d9;border:0;padding:8px 14px;margin-right:10px;border-radius:7px;color:#193c31;cursor:pointer}button{margin-top:10px;background:#174b3b;border:0;color:white;cursor:pointer;font-weight:600}button:hover{background:#23634e}section{border-top:1px solid #ccd4c7;padding-top:10px}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:15px}.stats b{display:block;font:32px Georgia;margin-bottom:6px}.stats div{font-size:14px;color:#395548}progress{width:100%;height:8px;accent-color:#347054;display:block;margin:3px 0 10px}aside{font-size:14px;margin:10px 0 18px} [role=alert]{color:#96342d} @media(max-width:700px){article{display:block}figure{margin-bottom:22px}img{height:270px}.stats{grid-template-columns:1fr 1fr}header small{font-size:10px}main{padding:18px}}
 
@@ -18,7 +18,7 @@ progress{margin:5px 0 12px}
 @media(max-width:700px){.tabs{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:repeat(2,1fr)}article{margin:18px 0}}
 </style></head>
 <body><main>
-<header><strong>âœ³ Flower Atlas</strong><small><span id="active-model">ResNet18</span> Â· Local inference</small></header>
+<header><strong>&#10035; Flower Atlas</strong><small><span id="active-model">ResNet18</span> &#183; Local inference</small></header>
 {% set models = {'ResNet':'ResNet18', 'Custom':'Custom CNN', 'VGG':'VGG11', 'GoogLeNet':'GoogLeNet', 'Qwen':'Qwen-VL', 'Ensemble':'Ensemble'} %}
 {% if results %}
 <nav class="tabs" role="tablist" aria-label="Flower models">
@@ -36,30 +36,30 @@ progress{margin:5px 0 12px}
 <div id="panel-{{ key }}" role="tabpanel" aria-labelledby="tab-{{ key }}" {% if not loop.first %}hidden{% endif %}>
 {% if key == 'Qwen' %}
 <small>Qwen-VL prediction</small>
-<h1 id="answer">Loading…</h1>
+<h1 id="answer">Loading&#8230;</h1>
 <p id="note" aria-live="polite">The first prediction may take a few minutes.</p>
 {% else %}
-<small>Top prediction{% if r.label is not none %} Â· Class {{ r.label }}{% endif %}</small>
+<small>Top prediction{% if r.label is not none %} &#183; Class {{ r.label }}{% endif %}</small>
 <h1>{{ r.answer }}</h1>
 {% for flower, score in r.top %}
 <div class="line"><span>{{ flower }}</span><b>{{ '%.2f'|format(score) }}%</b></div>
 <progress value="{{ score }}" max="100"></progress>
 {% endfor %}
-<aside>{% if r.label is not none %}{{ counts[r.label] }} training images of this class Â· {% endif %}{{ '%.0f'|format(r.ms) }} ms on {{ device|upper }}<br>
-Scores show the modelâ€™s preference among the 104 classes. Even an unrelated photo gets a prediction.
+<aside>{% if r.label is not none %}{{ counts[r.label] }} training images of this class &#183; {% endif %}{{ '%.0f'|format(r.ms) }} ms on {{ device|upper }}<br>
+Scores show the model&#8217;s preference among the 104 classes. Even an unrelated photo gets a prediction.
 </aside>
 {% endif %}
 </div>
 {% endfor %}
 {% else %}
-<small>Flower identification</small><h1>Whatâ€™s in bloom?</h1>
+<small>Flower identification</small><h1>What&#8217;s in bloom?</h1>
 <p>Upload a close-up of a flower to see the five closest matches and their scores. Your photo is processed locally.</p>
 {% endif %}
-<form onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Comparing modelsâ€¦'" method="post" enctype="multipart/form-data">
+<form onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Comparing models&#8230;'" method="post" enctype="multipart/form-data">
 <input aria-label="Flower photo" type="file" name="photo" required accept="image/png,image/jpeg,image/webp">
-<button>Identify flower â†’</button>
+<button>Identify flower &#8594;</button>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-</form><aside>JPG, PNG or WebP Â· Up to 12 MB</aside>
+</form><aside>JPG, PNG or WebP &#183; Up to 12 MB</aside>
 </div></article>
 <script>
 const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -73,7 +73,7 @@ async function showQwen() {
     if (result.error) throw Error(result.error);
     answer.textContent = result.answer;
     note.textContent = (result.label === null ? 'Outside the class list' : 'Class ' + result.label)
-      + ' · ' + result.ms + ' ms · Qwen returns a name without scores.';
+      + ' \u00b7 ' + result.ms + ' ms \u00b7 Qwen returns a name without scores.';
   } catch (error) {
     answer.textContent = 'Unavailable';
     note.textContent = 'Upload the photo again to retry.';
