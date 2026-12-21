@@ -10,8 +10,11 @@ CNN initialization
 The custom CNN starts with random weights. VGG11, ResNet18 and GoogLeNet
 use ImageNet weights downloaded by torchvision in 02_CNNs.ipynb.
 
-Trained CNN checkpoints
-Download link pending training. Replace this line with the shared folder URL
-and verify instructor access before submission.
-Restore the .pt files directly under runs/ with their original filenames.
-best.csv identifies the checkpoints selected by validation accuracy.
+Selected CNN checkpoints
+Custom CNN and GoogLeNet
+https://drive.google.com/file/d/1J3PH4GoHd32whNi27vWc6QJ9PUfgxbIR/view
+ResNet18 and VGG11
+https://drive.google.com/file/d/1bh3sMP3leEcSZOzTk9YkPsHwSQfnHojO/view
+
+Extract both archives inside Project1. Each includes a runs/ folder.
+The four filenames match the validation winners in best.csv.

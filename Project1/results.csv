@@ -1,0 +1,7 @@
+model,accuracy,macro_f1,ms_per_image,invalid,confused
+Custom,0.24057112068965517,0.0948523166145005,9.848889951509308,0.0,wild rose -> wild geranium (55) | wild geranium -> iris (36) | buttercup -> common dandelion (30)
+VGG,0.8254310344827587,0.7903061210305781,7.277529795258347,0.0,wild geranium -> wild rose (18) | camellia -> rose (11) | morning glory -> wild rose (9)
+ResNet,0.8386314655172413,0.8217789211978883,5.15636505926703,0.0,wild rose -> pink primrose (10) | wild rose -> morning glory (9) | wild rose -> windflower (9)
+GoogLeNet,0.7974137931034483,0.7459427240494535,5.105266190731793,0.0,wild geranium -> wild rose (16) | magnolia -> frangipani (7) | windflower -> wild geranium (7)
+Ensemble,0.8706896551724138,0.8441720777029962,27.414257300645673,0.0,wild geranium -> wild rose (9) | carnation -> rose (7) | camellia -> rose (6)
+Qwen,0.3623383620689655,0.289741541240481,189.13734711750175,0.5657327586206896,wild geranium -> geranium (62) | wild rose -> rose (29) | gazania -> sunflower (16)

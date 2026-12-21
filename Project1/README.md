@@ -1,15 +1,19 @@
-﻿# Flower classification across 104 species
+# Flower classification across 104 species
 
 Alexandria National University | Deep Learning | Final Project 1
-
-**Team** — Add member names, student IDs, department and TA before submission.
 
 We compare a custom CNN trained from scratch, three ImageNet-pretrained CNNs
 (VGG11, ResNet18 and GoogLeNet) and zero-shot Qwen-VL. We also test whether
 averaging the four CNN probability vectors improves on the strongest individual CNN.
 
-**Status** — Data preparation is complete. Full training and evaluation are pending.
-Methodology_Draft.pdf describes the design. The final report will follow evaluation.
+## Local flower identification
+
+Extract the ResNet and VGG archive linked in REFERENCES.txt inside Project1.
+Install the requirements, keep the dataset in Data/ and run `python app.py`
+from this folder. Open http://127.0.0.1:5050 and choose a JPG, PNG or WebP.
+The app runs the validation-selected ResNet18 on CPU and displays the top
+five model scores, elapsed time, class frequency and dataset statistics.
+It processes uploads in memory.
 
 ## Local setup
 
@@ -72,7 +76,16 @@ Invalid Qwen responses count as errors and are tracked separately. Review the
 confusion matrices, example predictions and training curves when interpreting results.
 
 The last evaluation cell calls [report.py](report.py) to generate Report.pdf.
-Add team details, hardware, observed errors and limitations before submission.
+The report includes hardware, errors and limitations.
 Include the experiment logs, figures and final report in the repository.
 Keep images from the source dataset and checkpoint weights outside Git.
-Add the checkpoint download link to REFERENCES.txt and verify instructor access.
+Download the four selected checkpoints using the links in REFERENCES.txt.
+
+## Project files
+
+- Data/ contains the local dataset.
+- runs/ contains checkpoints, experiment logs and training curves.
+- docs/ contains the assignment and methodology draft.
+- archives/ contains the earlier project archive.
+- .venv/ and .cache/ contain the local Python environment and downloaded models.
+- Notebooks and their split and output files remain in the project root because the code uses relative paths.
