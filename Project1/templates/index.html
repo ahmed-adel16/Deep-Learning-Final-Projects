@@ -1,49 +1,108 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Flower Atlas · Photo identification</title>
+<title>Flower Atlas Â· Photo identification</title>
 <style>
 *{box-sizing:border-box}body{background:#f6f5ee;color:#183c32;margin:0;font:16px/1.5 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:30px 5%}header,.line{display:flex;justify-content:space-between;align-items:center;gap:12px}header{padding-bottom:18px;border-bottom:1px solid #ccd4c7}header strong{font:26px Georgia}small,.tag{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:600}article{display:grid;grid-template-columns:1fr 1.07fr;gap:6%;align-items:center;margin:36px 0}figure{margin:0;position:relative}img{width:100%;aspect-ratio:1/1.12;object-fit:contain;background:#e2e6d9;display:block;border-radius:22px}figcaption{position:absolute;left:15px;bottom:15px;background:#fffdef;padding:6px 12px;border-radius:18px;font-size:13px}h1,h2{font:normal clamp(38px,5vw,62px)/1.04 Georgia;margin:14px 0;letter-spacing:-1.5px}h1:first-letter,.line span:first-letter{text-transform:uppercase}h2{font-size:30px}p{color:#52645b}input,button{width:100%;font:inherit;padding:13px;border-radius:12px}input{border:1px dashed #73907b;font-size:14px}input::file-selector-button{background:#dfe8d9;border:0;padding:8px 14px;margin-right:10px;border-radius:7px;color:#193c31;cursor:pointer}button{margin-top:10px;background:#174b3b;border:0;color:white;cursor:pointer;font-weight:600}button:hover{background:#23634e}section{border-top:1px solid #ccd4c7;padding-top:10px}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:15px}.stats b{display:block;font:32px Georgia;margin-bottom:6px}.stats div{font-size:14px;color:#395548}progress{width:100%;height:8px;accent-color:#347054;display:block;margin:3px 0 10px}aside{font-size:14px;margin:10px 0 18px} [role=alert]{color:#96342d} @media(max-width:700px){article{display:block}figure{margin-bottom:22px}img{height:270px}.stats{grid-template-columns:1fr 1fr}header small{font-size:10px}main{padding:18px}}
-.scroll{overflow-x:auto}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}td,th{padding:12px 8px;border-bottom:1px solid #d4ded4;font-size:14px}th{color:#4d655b;font-weight:500}summary{cursor:pointer}details{padding:10px 0;border-bottom:1px solid #d4ded4}section{margin-bottom:25px}details .line{margin-top:10px}article img{max-height:380px}button:disabled{opacity:.65}
+
+.tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:20px;background:#e7ece2;border-radius:14px;padding:5px}
+.tabs button{background:transparent;color:#183c32;margin:0;font-size:14px;padding:10px 4px}
+.tabs button:hover{background:#d3e1d3}
+.tabs button[aria-selected=true]{background:#174b3b;color:white}
+h1{overflow-wrap:anywhere}
+article img{max-height:500px}
+details{border-top:1px solid #ccd4c7;padding:16px 0}
+summary{cursor:pointer;font-weight:600}
+progress{margin:5px 0 12px}
+.stats{grid-template-columns:repeat(5,1fr)}
+@media(max-width:700px){.tabs{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:repeat(2,1fr)}article{margin:18px 0}}
 </style></head>
 <body><main>
-<header><strong>✳ Flower Atlas</strong><small>5 models + ensemble · {{ device }}</small></header>
+<header><strong>âœ³ Flower Atlas</strong><small><span id="active-model">ResNet18</span> Â· Local inference</small></header>
+{% set models = {'ResNet':'ResNet18', 'Custom':'Custom CNN', 'VGG':'VGG11', 'GoogLeNet':'GoogLeNet', 'Qwen':'Qwen-VL', 'Ensemble':'Ensemble'} %}
+{% if results %}
+<nav class="tabs" role="tablist" aria-label="Flower models">
+{% for key, name in models.items() %}
+<button type="button" role="tab" data-accuracy="{{ '%.2f%%'|format(metrics.loc[key,'accuracy']*100) }}" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ name }}</button>
+{% endfor %}
+</nav>
+{% endif %}
 <article>
 <figure><img src="data:image/jpeg;base64,{{ photo or cover }}" alt="{{ 'Uploaded flower' if photo else 'Example flower from the training set' }}"><figcaption>{{ 'Your photo' if photo else 'Training sample' }}</figcaption></figure>
 <div>
 {% if results %}
-<small>Ensemble prediction</small><h1>{{ results.Ensemble.answer }}</h1>
-<p>{{ '%.2f'|format(results.Ensemble.top[0][1]) }}% average score across four CNNs. Compare all six predictions below.</p>
+{% for key, name in models.items() %}
+{% set r = results[key] %}
+<div id="panel-{{ key }}" role="tabpanel" aria-labelledby="tab-{{ key }}" {% if not loop.first %}hidden{% endif %}>
+{% if key == 'Qwen' %}
+<small>Qwen-VL prediction</small>
+<h1 id="answer">Loading…</h1>
+<p id="note" aria-live="polite">The first prediction may take a few minutes.</p>
 {% else %}
-<small>Flower identification</small><h1>What’s in bloom?</h1>
-<p>Compare four CNNs, Qwen-VL and their CNN ensemble on one flower photo. Images are processed locally.</p>
+<small>Top prediction{% if r.label is not none %} Â· Class {{ r.label }}{% endif %}</small>
+<h1>{{ r.answer }}</h1>
+{% for flower, score in r.top %}
+<div class="line"><span>{{ flower }}</span><b>{{ '%.2f'|format(score) }}%</b></div>
+<progress value="{{ score }}" max="100"></progress>
+{% endfor %}
+<aside>{% if r.label is not none %}{{ counts[r.label] }} training images of this class Â· {% endif %}{{ '%.0f'|format(r.ms) }} ms on {{ device|upper }}<br>
+Scores show the modelâ€™s preference among the 104 classes. Even an unrelated photo gets a prediction.
+</aside>
 {% endif %}
-<form onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Comparing models…'" method="post" enctype="multipart/form-data">
+</div>
+{% endfor %}
+{% else %}
+<small>Flower identification</small><h1>Whatâ€™s in bloom?</h1>
+<p>Upload a close-up of a flower to see the five closest matches and their scores. Your photo is processed locally.</p>
+{% endif %}
+<form onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Comparing modelsâ€¦'" method="post" enctype="multipart/form-data">
 <input aria-label="Flower photo" type="file" name="photo" required accept="image/png,image/jpeg,image/webp">
-<button>Compare predictions →</button>
+<button>Identify flower â†’</button>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
-</form><aside>JPG, PNG or WebP · Up to 12 MB</aside>
+</form><aside>JPG, PNG or WebP Â· Up to 12 MB</aside>
 </div></article>
-{% if results %}
-<section><h2>Your photo</h2>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Prediction</th><th>Class ID</th><th>Top score</th><th>Time</th><th>Training images of class</th></tr></thead><tbody>
-{% for name, r in results.items() %}
-<tr><td><b>{{ name }}</b></td><td>{{ r.answer }}{% if r.label is none %} (invalid){% endif %}</td>
-<td>{{ r.label if r.label is not none else '—' }}</td>
-<td>{{ '%.2f%%'|format(r.top[0][1]) if r.top else '—' }}</td><td>{{ '%.1f'|format(r.ms) }} ms</td>
-<td>{{ counts[r.label] if r.label is not none else '—' }}</td></tr>
-{% endfor %}</tbody></table></div>
-<aside>Times include preprocessing and inference. The ensemble includes all four CNN passes. Qwen generates text and can return a name outside the 104 classes. CNN scores reflect model preference, even for unfamiliar images.</aside>
-{% for name, r in results.items() if r.top %}
-<details><summary>{{ name }} · Top five</summary>
-{% for flower, score in r.top %}<div class="line"><span>{{ flower }}</span><b>{{ '%.2f'|format(score) }}%</b></div><progress max="100" value="{{ score }}"></progress>{% endfor %}
-</details>{% endfor %}</section>{% endif %}
-<section><h2>Test performance</h2><p>All models used the same 3,712 held-out images.</p>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>ms / image</th><th>Invalid</th></tr></thead><tbody>
-{% for name,r in metrics.iterrows() %}<tr><td><b>{{ name }}</b></td><td>{{ '%.2f%%'|format(r.accuracy*100) }}</td><td>{{ '%.4f'|format(r.macro_f1) }}</td><td>{{ '%.2f'|format(r.ms_per_image) }}</td><td>{{ '%.2f%%'|format(r.invalid*100) }}</td></tr>{% endfor %}
-</tbody></table></div><aside>Test times are batch averages. A single upload can take longer.</aside></section>
+<script>
+const tabs = [...document.querySelectorAll('[role=tab]')];
+async function showQwen() {
+  const answer = document.getElementById('answer');
+  if (answer.dataset.started) return;
+  answer.dataset.started = 'yes';
+  const note = document.getElementById('note');
+  try {
+    const result = await fetch('/qwen/{{ token }}').then(response => response.json());
+    if (result.error) throw Error(result.error);
+    answer.textContent = result.answer;
+    note.textContent = (result.label === null ? 'Outside the class list' : 'Class ' + result.label)
+      + ' · ' + result.ms + ' ms · Qwen returns a name without scores.';
+  } catch (error) {
+    answer.textContent = 'Unavailable';
+    note.textContent = 'Upload the photo again to retry.';
+  }
+}
+function selectTab(selected) {
+  if (selected.id === 'tab-Qwen') showQwen();
+  document.getElementById('active-model').textContent = selected.textContent;
+  document.getElementById('accuracy').textContent = selected.dataset.accuracy;
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  selected.focus();
+}
+tabs.forEach((tab, i) => {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = event => {
+    const next = {ArrowRight:i+1, ArrowLeft:i-1, Home:0, End:tabs.length-1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    selectTab(tabs[(next + tabs.length) % tabs.length]);
+  };
+});
+</script>
 <section><h2>Dataset overview</h2><div class="stats">
 <div><b>{{ classes }}</b>Flower classes</div><div><b>{{ '{:,}'.format(train) }}</b>Training images</div>
 <div><b>{{ '{:,}'.format(val) }}</b>Validation images</div><div><b>3,712</b>Test images</div>
-<div><b>16,465</b>Total images</div>
+<div><b id="accuracy">{{ '%.2f%%'|format(metrics.loc['ResNet','accuracy']*100) }}</b>Test accuracy</div>
 </div></section></main></body></html>

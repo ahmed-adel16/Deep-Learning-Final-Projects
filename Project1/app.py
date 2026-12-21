@@ -14,6 +14,7 @@ from torchvision import transforms
 
 ROOT = Path(__file__).resolve().parent
 app = Flask(__name__)
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 names = pd.read_csv(ROOT / "classes.csv").flower.tolist()
 train = pd.read_csv(ROOT / "train.csv")
@@ -31,17 +32,25 @@ for name, row in best.iterrows():
     cnns[name] = net.to(device).eval()
 
 os.environ.setdefault("HF_HOME", str(ROOT / ".cache/huggingface"))
-from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
-checkpoint = "Qwen/Qwen2.5-VL-3B-Instruct"
-processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256*28*28)
-prompt = (ROOT / "selected_prompt.txt").read_text()
-options = {}
-if device == "cuda":
-    options = dict(device_map={"": 0}, quantization_config=BitsAndBytesConfig(
-        load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16))
-qwen = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-    checkpoint, dtype=torch.float16 if device == "cuda" else torch.float32, **options
-).eval()
+from functools import lru_cache
+from secrets import token_urlsafe
+photos = {}
+
+@lru_cache(maxsize=1)
+def load_qwen():
+    from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+    checkpoint = "Qwen/Qwen2.5-VL-3B-Instruct"
+    processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256*28*28)
+    prompt = (ROOT / "selected_prompt.txt").read_text()
+    options = {}
+    if device == "cuda":
+        options = dict(device_map={"": 0}, quantization_config=BitsAndBytesConfig(
+            load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16))
+    qwen = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+        checkpoint, dtype=torch.float16 if device == "cuda" else torch.float32, **options
+    ).eval()
+    return processor, qwen, prompt
+
 allowed = {name.casefold(): i for i, name in enumerate(names)}
 
 transform = transforms.Compose([
@@ -84,7 +93,12 @@ def index():
         return page(error="Choose a readable JPG, PNG or WebP image."), 400
     with lock:
         results = compare(photo)
-    return page(photo=preview(photo), results=results)
+        token = token_urlsafe()
+        upload.stream.seek(0)
+        photos[token] = upload.stream.read()
+        if len(photos) > 4:
+            photos.pop(next(iter(photos)))
+    return page(photo=preview(photo), results=results, token=token)
 
 def compare(photo):
     results = {}
@@ -102,6 +116,21 @@ def compare(photo):
     elapsed = 1000 * (perf_counter() - start)
     results["Ensemble"] = prediction(average, elapsed + sum(r["ms"] for r in results.values()))
 
+    return results
+
+@app.get("/qwen/<token>")
+@torch.inference_mode()
+def qwen_result(token):
+    content = photos.get(token)
+    if not content:
+        return {"error": "Upload this photo again."}, 404
+    with Image.open(BytesIO(content)) as image:
+        photo = ImageOps.exif_transpose(image).convert("RGB")
+    with lock:
+        return ask_qwen(photo)
+
+def ask_qwen(photo):
+    processor, qwen, prompt = load_qwen()
     start = perf_counter()
     message = [{"role": "user", "content": [
         {"type": "image", "image": photo}, {"type": "text", "text": prompt}]}]
@@ -110,9 +139,7 @@ def compare(photo):
     tokens = qwen.generate(**inputs, max_new_tokens=24, do_sample=False)
     answer = processor.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
     label = allowed.get(answer.casefold())
-    results["Qwen"] = dict(answer=answer or "(empty)", label=label,
-                           ms=1000*(perf_counter()-start), top=[])
-    return results
+    return dict(answer=answer or "(empty)", label=label, ms=round(1000*(perf_counter()-start)))
 
 def prediction(scores, elapsed):
     values, indices = scores.topk(5)
