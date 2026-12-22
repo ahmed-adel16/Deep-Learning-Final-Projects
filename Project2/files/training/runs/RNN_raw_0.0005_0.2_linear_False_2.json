@@ -1,0 +1,1 @@
+{"name": "RNN", "variant": "raw", "lr": 0.0005, "drop": 0.2, "head": "linear", "tune": false, "epoch": 2, "loss": 0.5672371202686246, "accuracy": 0.7211716833223625, "val_loss": 0.6016295322659923, "val_accuracy": 0.6710581346716855, "seconds": 4.731022500000108, "file": "files/training/runs/RNN_raw_0.0005_0.2_linear_False_2.pt"}

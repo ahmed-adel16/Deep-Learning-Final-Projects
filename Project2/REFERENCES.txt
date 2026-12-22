@@ -1,0 +1,22 @@
+Course dataset (English HC3)
+https://huggingface.co/datasets/Hello-SimpleAI/HC3
+Source: all.jsonl from the dataset repository. Run prepare.py to generate paired answers and reproduce the fixed split.
+
+Pretrained encoders and tokenizers
+https://huggingface.co/google-bert/bert-base-uncased
+https://huggingface.co/FacebookAI/roberta-base
+
+Selected checkpoints (RNN and BERT, raw and clean)
+https://drive.google.com/file/d/198dJGmMhMkqUWl7aoeoGG5C3AzL8CNaX/view
+
+Selected checkpoints (LSTM and RoBERTa, raw and clean)
+https://drive.google.com/file/d/1XsGX0PKEOU5o4D5rRt8SvcZu-pacB7ER/view
+
+Extract both archives into Project2/files/training. They contain the runs/
+folder with the selected inference weights, model configurations, matching
+vocabulary files and pretrained tokenizer files. The filenames match scores.csv.
+The public base encoders are downloaded separately for BERT and RoBERTa.
+The complete 96 epoch checkpoints with optimizer states are retained locally.
+Use a fresh runs directory for training all configurations from the beginning.
+ 
+The Drive files must be shared with Viewer access for the instructor to download them.

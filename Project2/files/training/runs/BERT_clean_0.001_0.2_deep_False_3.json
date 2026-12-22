@@ -1,0 +1,1 @@
+{"name": "BERT", "variant": "clean", "lr": 0.001, "drop": 0.2, "head": "deep", "tune": false, "epoch": 3, "loss": 0.1783802444303095, "accuracy": 0.9311232122554006, "val_loss": 0.18992982129556635, "val_accuracy": 0.9270179841070681, "seconds": 7.523878200001491, "file": "files\\training\\runs\\BERT_clean_0.001_0.2_deep_False_3.pt"}

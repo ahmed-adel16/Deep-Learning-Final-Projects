@@ -1,0 +1,1 @@
+{"name": "BERT", "variant": "raw", "lr": 0.001, "drop": 0.5, "head": "deep", "tune": false, "epoch": 2, "loss": 0.15307501581048352, "accuracy": 0.9468314284004548, "val_loss": 0.11661324983412834, "val_accuracy": 0.9550397323295692, "seconds": 7.920070399995893, "file": "files\\training\\runs\\BERT_raw_0.001_0.5_deep_False_2.pt"}

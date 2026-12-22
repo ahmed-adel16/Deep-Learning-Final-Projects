@@ -1,0 +1,1 @@
+{"name": "LSTM", "variant": "raw", "lr": 0.001, "drop": 0.2, "head": "linear", "tune": false, "epoch": 1, "loss": 0.5326831318336845, "accuracy": 0.7309556579498534, "val_loss": 0.43902517682535785, "val_accuracy": 0.8034295273943957, "seconds": 4.345436000000518, "file": "files/training/runs/LSTM_raw_0.001_0.2_linear_False_1.pt"}

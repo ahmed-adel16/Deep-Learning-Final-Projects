@@ -1,0 +1,1 @@
+{"name": "RoBERTa", "variant": "clean", "lr": 0.0005, "drop": 0.2, "head": "deep", "tune": false, "epoch": 1, "loss": 0.23377923862757272, "accuracy": 0.9026689007240739, "val_loss": 0.2018972848706019, "val_accuracy": 0.9278544542032622, "seconds": 7.511187500000233, "file": "files\\training\\runs\\RoBERTa_clean_0.0005_0.2_deep_False_1.pt"}

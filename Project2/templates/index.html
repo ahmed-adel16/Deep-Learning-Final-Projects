@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Answer Check | AI text detection</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#183c32;font:16px/1.55 system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:28px 5%}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ccd4c7;padding-bottom:15px}header strong{font:26px Georgia}small{font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:24px 0;background:#e7ece2;border-radius:12px;padding:5px}.tabs label,.versions label{text-align:center;padding:10px;cursor:pointer;border-radius:8px;font-weight:600}.tabs input,.versions input{position:absolute;opacity:0}.tabs label:has(input:checked),.versions label:has(input:checked){background:#174b3b;color:white}.tabs label:focus-within,.versions label:focus-within{outline:2px solid #54836a}.versions{display:flex;gap:6px;margin:0 0 20px}.versions label{flex:1;background:#e7ece2;font-size:14px}article{display:grid;grid-template-columns:1.05fr 1fr;gap:6%;align-items:start;margin:32px 0}h1{font:normal clamp(34px,4vw,51px)/1.13 Georgia;letter-spacing:-1px;margin:12px 0}h2{font:28px Georgia}p{color:#53665b}textarea{width:100%;min-height:250px;resize:vertical;border:1px solid #a9b7a5;border-radius:14px;padding:16px;background:white;font:inherit;color:#183c32}button{display:block;width:100%;padding:13px;margin-top:12px;background:#174b3b;color:#fff;border:0;border-radius:10px;font:600 16px system-ui;cursor:pointer}button:hover{background:#24654f}.score{display:flex;justify-content:space-between;gap:8px}progress{width:100%;height:9px;accent-color:#347054;display:block;margin:4px 0 14px}section{border-top:1px solid #ccd4c7;margin-top:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stats b{display:block;font:28px Georgia}.stats span{font-size:13px}.note{font-size:13px;color:#5a6860}[role=alert]{color:#96342d}@media(max-width:700px){main{padding:18px}article{display:block}h1{font-size:36px}.stats{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main>
+<header><strong>Answer Check</strong><small>English HC3 &middot; Local inference</small></header>
+<form method="post" id="analysis">
+<div class="tabs" aria-label="Model">
+{% for model in names %}<label><input type="radio" name="name" value="{{model}}" {% if model==name %}checked{% endif %}>{{model}}</label>{% endfor %}
+</div>
+<div class="versions" aria-label="Text version">
+<label><input type="radio" name="variant" value="raw" {% if variant=='raw' %}checked{% endif %}>Original text</label>
+<label><input type="radio" name="variant" value="clean" {% if variant=='clean' %}checked{% endif %}>Preprocessed text</label>
+</div>
+<article><div><label for="text"><b>Enter an English answer</b></label>
+<textarea id="text" name="text" maxlength="20000" required placeholder="Paste or type an answer here...">{{text}}</textarea>
+<button>Analyze text &rarr;</button>
+{% if error %}<p role="alert">{{error}}</p>{% endif %}
+</div><div>
+<small>{{name}} prediction</small>
+{% if prediction %}
+<h1>{{prediction}}</h1>
+<div class="score"><span>AI probability</span><b>{{'%.2f'|format(probability*100)}}%</b></div><progress max="100" value="{{probability*100}}"></progress>
+<div class="score"><span>Human probability</span><b>{{'%.2f'|format((1-probability)*100)}}%</b></div><progress max="100" value="{{(1-probability)*100}}"></progress>
+<p>{{'%.1f'|format(elapsed)}} ms &middot; {{device|upper}} &middot; 50% classification threshold</p>
+{% else %}
+<h1>Was it written by AI?</h1><p>Enter an English answer to compare the four trained models. Switch between original and preprocessed text to see how that affects the prediction.</p>
+{% endif %}
+<p class="note">The detector uses the first 96 tokens and estimates probability using HC3 examples. Its prediction is not proof of authorship.</p>
+</div></article>
+</form>
+{% if metrics is not none %}
+<section><h2>Test results &middot; {{name}}</h2><div class="stats">
+{% for title,key in [('Accuracy','accuracy'),('Precision','precision'),('Recall','recall'),('Specificity','specificity'),('F1 score','f1'),('ms / answer','ms')] %}
+<div><b>{{'%.2f ms'|format(metrics[key]) if key=='ms' else '%.2f%%'|format(metrics[key]*100)}}</b><span>{{title}}</span></div>
+{% endfor %}
+</div><p class="note">Test processing times are batch averages; time for a single answer includes preparation.</p></section>
+{% endif %}
+<section><h2>Dataset overview</h2><div class="stats">
+<div><b>47,730</b><span>Labeled answers</span></div>
+<div><b>{{'{:,}'.format(counts.train)}}</b><span>Training</span></div>
+<div><b>{{'{:,}'.format(counts.validation)}}</b><span>Validation</span></div>
+<div><b>{{'{:,}'.format(counts.test)}}</b><span>Test</span></div>
+</div><p class="note">Equal numbers of human and ChatGPT answers. Questions and duplicates stay together in the same split.</p></section>
+</main><script>
+const form=document.getElementById('analysis');
+form.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+  if(document.getElementById('text').value.trim()) form.requestSubmit();
+}));
+form.addEventListener('submit',()=>{form.querySelector('button').textContent='Analyzing...';form.querySelector('button').disabled=true;});
+</script></body></html>

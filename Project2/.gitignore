@@ -1,0 +1,14 @@
+/archive/
+/.cache/
+/.venv/
+/.env
+__pycache__/
+.ipynb_checkpoints/
+/files/dataset/*.jsonl
+/files/dataset/nltk_data/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.zip
+*.rar
