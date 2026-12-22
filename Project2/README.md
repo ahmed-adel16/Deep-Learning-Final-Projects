@@ -33,7 +33,7 @@ Open http://127.0.0.1:5051, enter an English answer and choose the model and tex
 - prepare.py prepares English HC3.
 - models.py trains and restores the models. predict(text, file) returns a class and AI probability.
 - evaluate.py saves the evaluation metrics, predictions and figures.
-- report.py generates files/Report.pdf from the measured results.
+- [files/Report.pdf](files/Report.pdf) is the final technical report.
 - files/dataset contains split IDs and the local prepared data.
 - files/training contains epoch logs, curves, vocabularies and tokenizers. Checkpoint weights are stored locally in runs. The downloadable archives contain inference weights and configuration only. Train with a fresh runs folder to reproduce all optimizer states.
 - files/evaluation contains test results and error analysis.

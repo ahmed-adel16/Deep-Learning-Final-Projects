@@ -78,7 +78,7 @@ The evaluation writes results.csv with accuracy, macro F1 and inference time.
 Invalid Qwen responses count as errors and are tracked separately. Review the
 confusion matrices, example predictions and training curves when interpreting results.
 
-The last evaluation cell calls [report.py](report.py) to generate Report.pdf.
+The completed technical report is available in [files/Report.pdf](files/Report.pdf).
 The report includes hardware, errors and limitations.
 Include the experiment logs, figures and final report in the repository.
 Keep images from the source dataset and checkpoint weights outside Git.
