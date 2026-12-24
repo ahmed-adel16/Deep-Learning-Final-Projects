@@ -1,15 +1,15 @@
 import base64
+import os
 from io import BytesIO
 from pathlib import Path
+from threading import Lock
 from time import perf_counter
 
 import pandas as pd
 import torch
 from flask import Flask, render_template, request
-from PIL import Image, ImageOps
 from flower_models import build
-from threading import Lock
-import os
+from PIL import Image, ImageOps
 from torchvision import transforms
 
 ROOT = Path(__file__).resolve().parent
@@ -34,29 +34,47 @@ for name, row in best.iterrows():
 os.environ.setdefault("HF_HOME", str(ROOT / ".cache/huggingface"))
 from functools import lru_cache
 from secrets import token_urlsafe
+
 photos = {}
+
 
 @lru_cache(maxsize=1)
 def load_qwen():
-    from transformers import AutoProcessor, BitsAndBytesConfig, Qwen2_5_VLForConditionalGeneration
+    from transformers import (
+        AutoProcessor,
+        BitsAndBytesConfig,
+        Qwen2_5_VLForConditionalGeneration,
+    )
+
     checkpoint = "Qwen/Qwen2.5-VL-3B-Instruct"
-    processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256*28*28)
+    processor = AutoProcessor.from_pretrained(checkpoint, max_pixels=256 * 28 * 28)
     prompt = (ROOT / "files/evaluation/selected_prompt.txt").read_text()
     options = {}
     if device == "cuda":
-        options = dict(device_map={"": 0}, quantization_config=BitsAndBytesConfig(
-            load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16))
+        options = dict(
+            device_map={"": 0},
+            quantization_config=BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16
+            ),
+        )
     qwen = Qwen2_5_VLForConditionalGeneration.from_pretrained(
-        checkpoint, dtype=torch.float16 if device == "cuda" else torch.float32, **options
+        checkpoint,
+        dtype=torch.float16 if device == "cuda" else torch.float32,
+        **options,
     ).eval()
     return processor, qwen, prompt
 
+
 allowed = {name.casefold(): i for i, name in enumerate(names)}
 
-transform = transforms.Compose([
-    transforms.Resize((224, 224)), transforms.ToTensor(),
-    transforms.Normalize([.485, .456, .406], [.229, .224, .225])
-])
+transform = transforms.Compose(
+    [
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ]
+)
+
 
 def preview(image):
     photo = image.copy()
@@ -65,16 +83,29 @@ def preview(image):
     photo.save(buffer, "JPEG", quality=88)
     return base64.b64encode(buffer.getvalue()).decode()
 
+
 with Image.open(ROOT / train.path.iloc[0]) as sample:
     cover = preview(sample.convert("RGB"))
 
+
 def page(**values):
-    return render_template("index.html", cover=cover, train=len(train), val=len(val),
-                           classes=len(names), metrics=metrics, counts=counts, device=device, **values)
+    return render_template(
+        "index.html",
+        cover=cover,
+        train=len(train),
+        val=len(val),
+        classes=len(names),
+        metrics=metrics,
+        counts=counts,
+        device=device,
+        **values,
+    )
+
 
 @app.errorhandler(413)
 def too_large(error):
     return page(error="Choose an image smaller than 12 MB."), 413
+
 
 @app.route("/", methods=["GET", "POST"])
 @torch.inference_mode()
@@ -100,13 +131,15 @@ def index():
             photos.pop(next(iter(photos)))
     return page(photo=preview(photo), results=results, token=token)
 
+
 def compare(photo):
     results = {}
+    batch = transform(photo).unsqueeze(0).to(device)
     probabilities = []
     for name, net in cnns.items():
         start = perf_counter()
-        x = transform(photo).unsqueeze(0).to(device)
-        scores = net(x).softmax(1)[0].cpu()
+        logits = net(batch)
+        scores = logits.softmax(1)[0].cpu()
         elapsed = 1000 * (perf_counter() - start)
         probabilities.append(scores)
         results[name] = prediction(scores, elapsed)
@@ -114,9 +147,12 @@ def compare(photo):
     start = perf_counter()
     average = torch.stack(probabilities).mean(0)
     elapsed = 1000 * (perf_counter() - start)
-    results["Ensemble"] = prediction(average, elapsed + sum(r["ms"] for r in results.values()))
+    results["Ensemble"] = prediction(
+        average, elapsed + sum(r["ms"] for r in results.values())
+    )
 
     return results
+
 
 @app.get("/qwen/<token>")
 @torch.inference_mode()
@@ -129,22 +165,46 @@ def qwen_result(token):
     with lock:
         return ask_qwen(photo)
 
+
 def ask_qwen(photo):
     processor, qwen, prompt = load_qwen()
     start = perf_counter()
-    message = [{"role": "user", "content": [
-        {"type": "image", "image": photo}, {"type": "text", "text": prompt}]}]
-    inputs = processor.apply_chat_template(message, tokenize=True, add_generation_prompt=True,
-                                           return_dict=True, return_tensors="pt").to(device)
+    message = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image", "image": photo},
+                {"type": "text", "text": prompt},
+            ],
+        }
+    ]
+    inputs = processor.apply_chat_template(
+        message,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_dict=True,
+        return_tensors="pt",
+    ).to(device)
     tokens = qwen.generate(**inputs, max_new_tokens=24, do_sample=False)
-    answer = processor.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
+    prompt_length = inputs.input_ids.shape[1]
+    answer_tokens = tokens[0, prompt_length:]
+    answer = processor.decode(answer_tokens, skip_special_tokens=True).strip()
     label = allowed.get(answer.casefold())
-    return dict(answer=answer or "(empty)", label=label, ms=round(1000*(perf_counter()-start)))
+    return dict(
+        answer=answer or "(empty)",
+        label=label,
+        ms=round(1000 * (perf_counter() - start)),
+    )
+
 
 def prediction(scores, elapsed):
     values, indices = scores.topk(5)
-    top = [(names[i], float(v)*100) for i,v in zip(indices.tolist(), values)]
+    top = []
+    for index, score in zip(indices.tolist(), values):
+        percent = float(score) * 100
+        top.append((names[index], percent))
     return dict(answer=top[0][0], label=indices[0].item(), ms=elapsed, top=top)
+
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5050)
